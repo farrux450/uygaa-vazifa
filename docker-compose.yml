@@ -1,0 +1,35 @@
+services:
+  postgres:
+    container_name: postgres-db
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - PG_PORT=5432
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    ports:
+      - "${PG_LOCAL_PORT}:${PG_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: nest-docker
+    build:
+      context: ./
+    depends_on: 
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:${PG_PORT}/${POSTGRES_DB}?schema=public"
+    command: npm run start:prod
